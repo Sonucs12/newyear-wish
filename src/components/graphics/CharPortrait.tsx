@@ -65,34 +65,16 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      // Every letter is drawn from a small cached picture of itself, so thousands can move at once.
-      const sprites = new Map<string, HTMLCanvasElement>();
-      const sprite = (ch: string, sizeStep: number, warmStep: number) => {
-        const key = `${ch}${sizeStep}${warmStep}`;
-        let img = sprites.get(key);
-        if (!img) {
-          const size = cellW * 1.3 * (0.6 + (sizeStep / 5) * 0.6);
-          const box = Math.ceil(size * 1.5 * ratio);
-          img = document.createElement("canvas");
-          img.width = img.height = box;
-          const g = img.getContext("2d");
-          if (g) {
-            const warm = warmStep / 7;
-            g.font = `700 ${size * ratio}px "Fraunces Variable", Georgia, serif`;
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillStyle = `hsl(${(345 + warm * 57) % 360}, 95%, ${55 + warm * 22}%)`;
-            g.fillText(ch, box / 2, box / 2);
-          }
-          sprites.set(key, img);
-        }
-        return img;
-      };
+      // Make sure the real font is loaded before any letter is drawn.
+      try { await document.fonts.load('700 20px "Fraunces Variable"'); } catch { /* the serif fallback is fine */ }
+      if (cancelled) return;
 
       // Each letter starts somewhere random, in or outside the screen, and floats to its place.
       const rand = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
       const cells = raw.map((c, i) => ({
-        img: sprite(c.ch, Math.round(((c.size - 0.6) / 0.6) * 5), Math.round(c.warm * 7)),
+        ch: c.ch,
+        font: `700 ${(cellW * 1.3 * c.size).toFixed(1)}px "Fraunces Variable", Georgia, serif`,
+        color: `hsl(${(345 + c.warm * 57) % 360}, 95%, ${55 + c.warm * 22}%)`,
         alpha: c.alpha,
         tx: left + (c.x + 0.5) * (boxW / cols),
         ty: top + (c.y + 0.5) * (boxH / rows),
@@ -103,13 +85,26 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
         drift: 10 + rand(i + 5) * 26,
         phase: rand(i + 6) * 6.28,
       }));
+      // Same style next to each other, so the font and colour change as rarely as possible.
+      cells.sort((p, q) => (p.font === q.font ? (p.color < q.color ? -1 : p.color > q.color ? 1 : 0) : p.font < q.font ? -1 : 1));
 
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       const paint = (t: number) => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let font = "", color = "";
         for (const c of cells) {
           const p = Math.min(1, Math.max(0, (t - c.delay) / 0.55));
           if (p === 0) continue;
+          if (c.font !== font) { ctx.font = font = c.font; }
+          if (c.color !== color) { ctx.fillStyle = color = c.color; }
+          ctx.globalAlpha = c.alpha * Math.min(1, p * 3);
+          if (p === 1) {
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.fillText(c.ch, c.tx, c.ty);
+            continue;
+          }
           const e = 1 - (1 - p) ** 3;
           const loose = 1 - e;
           const x = c.sx + (c.tx - c.sx) * e + Math.sin(t * 9 + c.phase) * c.drift * loose;
@@ -117,9 +112,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
           const angle = c.spin * loose;
           const cos = Math.cos(angle) * ratio, sin = Math.sin(angle) * ratio;
           ctx.setTransform(cos, sin, -sin, cos, x * ratio, y * ratio);
-          ctx.globalAlpha = c.alpha * Math.min(1, p * 3);
-          const w = c.img.width / ratio;
-          ctx.drawImage(c.img, -w / 2, -w / 2, w, w);
+          ctx.fillText(c.ch, 0, 0);
         }
         ctx.globalAlpha = 1;
       };
