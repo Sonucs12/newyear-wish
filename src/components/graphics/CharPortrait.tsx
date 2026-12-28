@@ -81,30 +81,50 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
         sx: (rand(i + 1) * 1.6 - 0.3) * width,
         sy: (rand(i + 2) * 1.6 - 0.3) * height,
         spin: (rand(i + 3) - 0.5) * 9,
-        delay: rand(i + 4) * 0.45,
+        delay: rand(i + 4) * 0.6,
         drift: 10 + rand(i + 5) * 26,
         phase: rand(i + 6) * 6.28,
       }));
       // Same style next to each other, so the font and colour change as rarely as possible.
       cells.sort((p, q) => (p.font === q.font ? (p.color < q.color ? -1 : p.color > q.color ? 1 : 0) : p.font < q.font ? -1 : 1));
 
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      // Letters that have landed are stamped once onto a still layer. Each frame then only draws that layer
+      // plus the few hundred letters that are still flying, so the animation stays smooth.
+      const layer = document.createElement("canvas");
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+      const lctx = layer.getContext("2d");
+      if (!lctx) return;
+      for (const g of [ctx, lctx]) { g.textAlign = "center"; g.textBaseline = "middle"; }
+      const landed = new Uint8Array(cells.length);
+      const FLIGHT = 0.4;
+
       const paint = (t: number) => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // 1. stamp the letters that arrived since the last frame
+        lctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         let font = "", color = "";
-        for (const c of cells) {
-          const p = Math.min(1, Math.max(0, (t - c.delay) / 0.55));
-          if (p === 0) continue;
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i];
+          if (landed[i] || t < c.delay + FLIGHT) continue;
+          landed[i] = 1;
+          if (c.font !== font) { lctx.font = font = c.font; }
+          if (c.color !== color) { lctx.fillStyle = color = c.color; }
+          lctx.globalAlpha = c.alpha;
+          lctx.fillText(c.ch, c.tx, c.ty);
+        }
+        ctx.drawImage(layer, 0, 0);
+        // 2. draw only the letters that are in the air
+        font = ""; color = "";
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i];
+          if (landed[i] || t < c.delay) continue;
+          const p = (t - c.delay) / FLIGHT;
           if (c.font !== font) { ctx.font = font = c.font; }
           if (c.color !== color) { ctx.fillStyle = color = c.color; }
           ctx.globalAlpha = c.alpha * Math.min(1, p * 3);
-          if (p === 1) {
-            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            ctx.fillText(c.ch, c.tx, c.ty);
-            continue;
-          }
           const e = 1 - (1 - p) ** 3;
           const loose = 1 - e;
           const x = c.sx + (c.tx - c.sx) * e + Math.sin(t * 9 + c.phase) * c.drift * loose;
@@ -114,6 +134,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
           ctx.setTransform(cos, sin, -sin, cos, x * ratio, y * ratio);
           ctx.fillText(c.ch, 0, 0);
         }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = 1;
       };
 

@@ -60,3 +60,17 @@ body {
 @keyframes digit-up { to { transform: translateY(-50%); } }
 .digit-roll { animation: digit-up 1.1s cubic-bezier(0.7, 0, 0.2, 1) 1.4s forwards; }
 @media (prefers-reduced-motion: reduce) { .digit-roll { animation: none; transform: translateY(-50%); } }
+
+/* Handwriting: the outline of each letter is drawn, then the letter fills in. */
+@keyframes write-outline { to { stroke-dashoffset: 0; } }
+@keyframes write-fill { to { fill-opacity: 1; stroke-opacity: 0; } }
+.write-letter {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  fill-opacity: 0;
+  animation: write-outline 1.1s ease-in-out both, write-fill 0.5s ease-out 0.9s forwards;
+  animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.9s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .write-letter { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
+}

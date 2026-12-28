@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CharPortrait } from "@/components/graphics/CharPortrait";
+import { HandWriting } from "@/components/graphics/HandWriting";
 import { Sparkle } from "@/components/graphics/Sparkle";
 import { wish } from "@/content/wish";
 
@@ -23,13 +24,16 @@ export function Hero({ started }: { started: boolean }) {
       )}
       <Sparkle size={22} className="twinkle absolute left-[10%] top-24" />
       <Sparkle size={14} className="twinkle absolute right-[12%] top-40" color="var(--rose)" />
-      <div className="absolute inset-x-0 top-0 px-5 pt-12 text-center">
-        <p className="font-hand text-4xl text-gold drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">{wish.hero.title}</p>
+      {/* Big, and sitting a little over the top of the picture. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-5 pt-5 text-center">
+        <p className="shimmer-text font-hand text-6xl font-bold leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] sm:text-7xl lg:text-8xl">
+          {wish.hero.title}
+        </p>
       </div>
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-5 pb-8 text-center">
-        {photo && (
-          <h1 className="shimmer-text font-serif text-6xl font-semibold leading-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)] sm:text-7xl">
-            {wish.friend.name}
+        {started && photo && (
+          <h1 className="w-full max-w-[15rem] sm:max-w-[17rem] drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)]">
+            <HandWriting text={wish.friend.name} delay={2.2} />
           </h1>
         )}
         <p className="mt-2 max-w-xs font-hand text-2xl text-cream/85">{wish.hero.caption}</p>
