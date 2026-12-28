@@ -1,0 +1,73 @@
+"use client";
+
+import { useCallback, useRef } from "react";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
+import { Reveal } from "@/components/ui/Reveal";
+import { Sparkle } from "./Sparkle";
+import type { Milestone } from "@/config/wish";
+
+const ROW = 230; // height of one milestone, in px
+const WIDTH = 360;
+
+/** A winding road that draws itself as you scroll, with a memory at every bend. */
+export function FriendshipPath({ milestones }: { milestones: Milestone[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const road = useRef<SVGPathElement>(null);
+  const glow = useRef<SVGPathElement>(null);
+  const height = milestones.length * ROW;
+
+  const points = milestones.map((_, i) => ({ x: i % 2 === 0 ? 96 : WIDTH - 96, y: ROW * i + ROW / 2 }));
+  let d = `M ${WIDTH / 2} 0`;
+  let from = { x: WIDTH / 2, y: 0 };
+  for (const p of points) {
+    d += ` C ${from.x} ${from.y + ROW / 2.2}, ${p.x} ${p.y - ROW / 2.2}, ${p.x} ${p.y}`;
+    from = p;
+  }
+  d += ` C ${from.x} ${from.y + ROW / 3}, ${WIDTH / 2} ${height - ROW / 3}, ${WIDTH / 2} ${height}`;
+
+  const draw = useCallback((value: number) => {
+    for (const path of [road.current, glow.current]) {
+      if (!path) continue;
+      const length = path.getTotalLength();
+      path.style.strokeDasharray = `${length}`;
+      path.style.strokeDashoffset = `${length * (1 - value)}`;
+    }
+  }, []);
+  useScrollProgress(box, draw);
+
+  return (
+    <div ref={box} className="relative mx-auto w-full max-w-md" style={{ height }}>
+      <svg viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+        <path d={d} fill="none" stroke="rgba(255,244,224,0.12)" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
+        <path ref={glow} d={d} fill="none" stroke="var(--rose)" strokeWidth="9" strokeLinecap="round" opacity="0.22" style={{ filter: "blur(6px)" }} />
+        <path ref={road} d={d} fill="none" stroke="url(#road)" strokeWidth="3.5" strokeLinecap="round" />
+        <defs>
+          <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--gold)" />
+            <stop offset="100%" stopColor="var(--rose)" />
+          </linearGradient>
+        </defs>
+      </svg>
+      {milestones.map((m, i) => {
+        const left = i % 2 === 0;
+        return (
+          <div key={m.title} className="absolute w-full" style={{ top: points[i].y - 60, height: 120 }}>
+            <span
+              className="absolute -translate-x-1/2"
+              style={{ left: `${(points[i].x / WIDTH) * 100}%`, top: 38 }}
+            >
+              <Sparkle size={26} className="twinkle" />
+            </span>
+            <Reveal
+              className={`absolute top-0 w-[58%] ${left ? "right-0 pl-2 text-left" : "left-0 pr-2 text-right"}`}
+              delay={100}
+            >
+              <h3 className="font-hand text-2xl leading-6 text-gold">{m.title}</h3>
+              <p className="mt-1 text-sm leading-5 text-cream/80">{m.text}</p>
+            </Reveal>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
