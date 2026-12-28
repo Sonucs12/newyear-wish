@@ -9,14 +9,19 @@ export type LumaGrid = { cols: number; rows: number; luma: Float32Array };
 /** Letters are about twice as tall as they are wide. */
 const CELL_ASPECT = 0.55;
 
-export function sampleImage(image: HTMLImageElement, cols: number): LumaGrid {
-  const rows = Math.max(1, Math.round((cols * image.naturalHeight * CELL_ASPECT) / image.naturalWidth));
+/** Reads a picture into a cols x rows grid. The picture fills the whole grid (like CSS "cover"). */
+export function sampleImage(image: HTMLImageElement, cols: number, rows: number): LumaGrid {
   const canvas = document.createElement("canvas");
   canvas.width = cols;
   canvas.height = rows;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.drawImage(image, 0, 0, cols, rows);
+  const wantRatio = (cols * CELL_ASPECT) / rows; // width / height of the screen area, in letter units
+  const haveRatio = image.naturalWidth / image.naturalHeight;
+  let sw = image.naturalWidth, sh = image.naturalHeight, sx = 0, sy = 0;
+  if (haveRatio > wantRatio) { sw = sh * wantRatio; sx = (image.naturalWidth - sw) / 2; }
+  else { sh = sw / wantRatio; sy = (image.naturalHeight - sh) * 0.3; } // keep the face, trim more from the bottom
+  ctx.drawImage(image, sx, sy, sw, sh, 0, 0, cols, rows);
   const { data } = ctx.getImageData(0, 0, cols, rows);
   const luma = new Float32Array(cols * rows);
   for (let i = 0; i < luma.length; i++) {
@@ -24,6 +29,46 @@ export function sampleImage(image: HTMLImageElement, cols: number): LumaGrid {
     luma[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   }
   return { cols, rows, luma: stretchContrast(luma) };
+}
+
+/** Used until a photo is added: her name, big, over a soft field of letters. */
+export function nameGrid(name: string, cols: number, rows: number): LumaGrid {
+  const scale = 4;
+  const big = document.createElement("canvas");
+  big.width = cols * scale;
+  big.height = rows * scale;
+  const ctx = big.getContext("2d");
+  const luma = new Float32Array(cols * rows);
+  if (ctx) {
+    // Letters are tall cells, so squash the drawing to keep the text looking normal on screen.
+    ctx.scale(1, CELL_ASPECT);
+    const w = big.width, h = big.height / CELL_ASPECT;
+    const gradient = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.6);
+    gradient.addColorStop(0, "rgba(255,255,255,0.3)");
+    gradient.addColorStop(1, "rgba(255,255,255,0.08)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let size = h * 0.2;
+    ctx.font = `700 ${size}px "Fraunces Variable", Georgia, serif`;
+    size *= Math.min(1, (w * 0.86) / Math.max(1, ctx.measureText(name).width));
+    ctx.font = `700 ${size}px "Fraunces Variable", Georgia, serif`;
+    ctx.fillText(name, w / 2, h * 0.46);
+    ctx.font = `600 ${size * 0.5}px "Fraunces Variable", Georgia, serif`;
+    ctx.fillText("2027", w / 2, h * 0.46 + size * 0.85);
+    const small = document.createElement("canvas");
+    small.width = cols;
+    small.height = rows;
+    const sctx = small.getContext("2d", { willReadFrequently: true });
+    if (sctx) {
+      sctx.drawImage(big, 0, 0, cols, rows);
+      const { data } = sctx.getImageData(0, 0, cols, rows);
+      for (let i = 0; i < luma.length; i++) luma[i] = data[i * 4 + 3] / 255; // the drawing is white on transparent, so alpha is the brightness
+    }
+  }
+  return { cols, rows, luma };
 }
 
 /** A heart made of letters, used until a photo is added. */

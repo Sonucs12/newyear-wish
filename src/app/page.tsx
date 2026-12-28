@@ -8,7 +8,9 @@ import { Gate } from "@/components/sections/Gate";
 import { Hero } from "@/components/sections/Hero";
 import { Journey } from "@/components/sections/Journey";
 import { Letter } from "@/components/sections/Letter";
-import { Reply } from "@/components/sections/Reply";
+import { Goals } from "@/components/sections/Goals";
+import { Questions } from "@/components/sections/Questions";
+import { saveResponse } from "@/lib/responses";
 import { Wishes } from "@/components/sections/Wishes";
 
 export default function Page() {
@@ -24,19 +26,21 @@ export default function Page() {
   const open = () => {
     setOpened(true);
     fireworks.current?.show(6);
+    void saveResponse({ opened: true });
   };
 
   return (
     <>
       <FireworksCanvas ref={fireworks} />
       <Gate open={opened} onOpen={open} />
+      <Hero started={opened} />
       <main className="relative mx-auto max-w-2xl overflow-x-clip">
         <StarField className="opacity-60" />
-        <Hero started={opened} />
         <Letter />
         <Journey />
+        <Goals />
         <Wishes onWish={(x, y) => fireworks.current?.burst(x, y, 45)} />
-        <Reply onPick={() => fireworks.current?.show(3)} />
+        <Questions onPick={() => fireworks.current?.show(3)} />
         <Closing />
       </main>
     </>

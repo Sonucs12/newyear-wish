@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Lantern } from "@/components/graphics/Lantern";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
-import { wish } from "@/config/wish";
+import { wish } from "@/content/wish";
 
 const HUES = [42, 12, 330, 48, 20];
 const SPOTS = [

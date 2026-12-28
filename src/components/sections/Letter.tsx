@@ -5,7 +5,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useInView } from "@/hooks/useInView";
 import { useTypewriter } from "@/hooks/useTypewriter";
-import { wish } from "@/config/wish";
+import { wish } from "@/content/wish";
 
 export function Letter() {
   const [ref, seen] = useInView<HTMLDivElement>(0.4);

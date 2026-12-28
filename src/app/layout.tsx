@@ -3,7 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/caveat";
 import "./globals.css";
-import { wish } from "@/config/wish";
+import { wish } from "@/content/wish";
 
 export const metadata: Metadata = {
   title: `Happy New Year ${wish.year}, ${wish.friend.name}`,

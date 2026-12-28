@@ -4,19 +4,20 @@ import { useCallback, useRef } from "react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { Reveal } from "@/components/ui/Reveal";
 import { Sparkle } from "./Sparkle";
-import type { Milestone } from "@/config/wish";
+import { ChatStack } from "@/components/ui/ChatStack";
+import type { Memory } from "@/content/memories";
 
-const ROW = 230; // height of one milestone, in px
+const ROW = 690; // height of one stop, in px
 const WIDTH = 360;
 
 /** A winding road that draws itself as you scroll, with a memory at every bend. */
-export function FriendshipPath({ milestones }: { milestones: Milestone[] }) {
+export function FriendshipPath({ milestones }: { milestones: Memory[] }) {
   const box = useRef<HTMLDivElement>(null);
   const road = useRef<SVGPathElement>(null);
   const glow = useRef<SVGPathElement>(null);
   const height = milestones.length * ROW;
 
-  const points = milestones.map((_, i) => ({ x: i % 2 === 0 ? 96 : WIDTH - 96, y: ROW * i + ROW / 2 }));
+  const points = milestones.map((_, i) => ({ x: i % 2 === 0 ? 96 : WIDTH - 96, y: ROW * i + 70 }));
   let d = `M ${WIDTH / 2} 0`;
   let from = { x: WIDTH / 2, y: 0 };
   for (const p of points) {
@@ -51,19 +52,19 @@ export function FriendshipPath({ milestones }: { milestones: Milestone[] }) {
       {milestones.map((m, i) => {
         const left = i % 2 === 0;
         return (
-          <div key={m.title} className="absolute w-full" style={{ top: points[i].y - 60, height: 120 }}>
-            <span
-              className="absolute -translate-x-1/2"
-              style={{ left: `${(points[i].x / WIDTH) * 100}%`, top: 38 }}
-            >
+          <div key={m.title} className="absolute w-full" style={{ top: ROW * i, height: ROW }}>
+            <span className="absolute -translate-x-1/2" style={{ left: `${(points[i].x / WIDTH) * 100}%`, top: 70 - 13 }}>
               <Sparkle size={26} className="twinkle" />
             </span>
             <Reveal
-              className={`absolute top-0 w-[58%] ${left ? "right-0 pl-2 text-left" : "left-0 pr-2 text-right"}`}
+              className={`absolute top-6 w-[58%] ${left ? "right-0 pl-2 text-left" : "left-0 pr-2 text-right"}`}
               delay={100}
             >
               <h3 className="font-hand text-2xl leading-6 text-gold">{m.title}</h3>
               <p className="mt-1 text-sm leading-5 text-cream/80">{m.text}</p>
+            </Reveal>
+            <Reveal className="absolute inset-x-0 top-[170px]" delay={150}>
+              <ChatStack cards={m.cards} offset={left ? -14 : 14} />
             </Reveal>
           </div>
         );

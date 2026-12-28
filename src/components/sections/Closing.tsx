@@ -1,7 +1,7 @@
 import { Toast } from "@/components/graphics/Toast";
 import { Heart } from "@/components/graphics/Heart";
 import { Reveal } from "@/components/ui/Reveal";
-import { wish } from "@/config/wish";
+import { wish } from "@/content/wish";
 
 export function Closing() {
   return (

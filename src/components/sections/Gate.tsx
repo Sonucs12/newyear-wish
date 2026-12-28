@@ -3,7 +3,7 @@
 import { StarField } from "@/components/graphics/StarField";
 import { Sparkle } from "@/components/graphics/Sparkle";
 import { Button } from "@/components/ui/Button";
-import { wish } from "@/config/wish";
+import { wish } from "@/content/wish";
 
 /** The first screen: 2026 turns into 2027, then she taps to open the surprise. */
 export function Gate({ open, onOpen }: { open: boolean; onOpen: () => void }) {
