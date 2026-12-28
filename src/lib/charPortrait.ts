@@ -23,12 +23,71 @@ export function sampleImage(image: HTMLImageElement, cols: number, rows: number)
   else { sh = sw / wantRatio; sy = (image.naturalHeight - sh) * 0.3; } // keep the face, trim more from the bottom
   ctx.drawImage(image, sx, sy, sw, sh, 0, 0, cols, rows);
   const { data } = ctx.getImageData(0, 0, cols, rows);
-  const luma = new Float32Array(cols * rows);
-  for (let i = 0; i < luma.length; i++) {
+  const raw = new Float32Array(cols * rows);
+  for (let i = 0; i < raw.length; i++) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-    luma[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    raw[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   }
-  return { cols, rows, luma: stretchContrast(luma) };
+  return { cols, rows, luma: portraitLuma(raw, cols, rows) };
+}
+
+/**
+ * Makes a photo readable as letters: the plain background goes dark, she gets the bright letters,
+ * and eyes, mouth and edges are sharpened.
+ */
+function portraitLuma(raw: Float32Array, cols: number, rows: number): Float32Array {
+  // 1. Find the background colour from the top edge and upper sides (the bottom often holds clothes).
+  const edge: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r < rows * 0.3 && (r < rows * 0.06 || c < cols * 0.08 || c >= cols * 0.92)) edge.push(raw[r * cols + c]);
+    }
+  }
+  edge.sort((x, y) => x - y);
+  const bg = edge[Math.floor(edge.length / 2)] ?? 0;
+  const spread = (edge[Math.floor(edge.length * 0.85)] ?? 0) - (edge[Math.floor(edge.length * 0.15)] ?? 0);
+  const plain = spread < 0.22; // only cut the background out when it really is plain
+
+  // 2. Sharpen at two scales: fine detail (eyes, mouth, nose) and larger shapes (hair, jaw).
+  const boxBlur = (radius: number) => {
+    const out = new Float32Array(raw.length);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        let sum = 0, n = 0;
+        for (let dr = -radius; dr <= radius; dr++) {
+          for (let dc = -radius; dc <= radius; dc++) {
+            const rr = r + dr, cc = c + dc;
+            if (rr < 0 || cc < 0 || rr >= rows || cc >= cols) continue;
+            sum += raw[rr * cols + cc]; n++;
+          }
+        }
+        out[r * cols + c] = sum / n;
+      }
+    }
+    return out;
+  };
+  const fine = boxBlur(1), broad = boxBlur(4);
+  const sharp = raw.map((v, i) => Math.min(1, Math.max(0, v + 2.6 * (v - fine[i]) + 1.1 * (v - broad[i]))));
+
+  // 3. Subject mask: how different each cell is from the background.
+  const mask = raw.map((v) => {
+    if (!plain) return 1;
+    const d = Math.abs(v - bg);
+    const t = Math.min(1, Math.max(0, (d - 0.1) / 0.2));
+    return t * t * (3 - 2 * t);
+  });
+
+  // 4. Stretch the subject's own tones to the full range, so the face is bright and the dark clothes stay dim.
+  const tones: number[] = [];
+  for (let i = 0; i < sharp.length; i++) if (mask[i] > 0.5) tones.push(sharp[i]);
+  tones.sort((x, y) => x - y);
+  const low = tones[Math.floor(tones.length * 0.03)] ?? 0;
+  const high = tones[Math.floor(tones.length * 0.97)] ?? 1;
+  const span = Math.max(0.05, high - low);
+  return sharp.map((v, i) => {
+    const tone = Math.min(1, Math.max(0, (v - low) / span)) ** 0.62;
+    return mask[i] * (0.22 + 0.78 * tone);
+  });
 }
 
 /** Used until a photo is added: her name, big, over a soft field of letters. */
@@ -86,14 +145,6 @@ export function heartGrid(cols: number): LumaGrid {
   return { cols, rows, luma };
 }
 
-function stretchContrast(values: Float32Array): Float32Array {
-  const sorted = Float32Array.from(values).sort();
-  const low = sorted[Math.floor(sorted.length * 0.04)];
-  const high = sorted[Math.floor(sorted.length * 0.96)];
-  const span = Math.max(0.05, high - low);
-  return values.map((v) => Math.min(1, Math.max(0, (v - low) / span)));
-}
-
 export function gridToCells(grid: LumaGrid, text: string): Cell[] {
   const letters = text.replace(/\s+/g, "").toUpperCase() || "LOVE";
   const cells: Cell[] = [];
@@ -106,7 +157,7 @@ export function gridToCells(grid: LumaGrid, text: string): Cell[] {
         x: col,
         y: row,
         ch: letters[next++ % letters.length],
-        size: 0.55 + light * 0.75,
+        size: 0.6 + light * 0.6,
         alpha: 0.25 + light * 0.75,
         warm: light,
       });

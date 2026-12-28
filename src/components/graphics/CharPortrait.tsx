@@ -53,7 +53,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
       const boxH = boxW / aspect;
       const left = (width - boxW) / 2;
       const top = padTop + (availH - boxH) / 2;
-      const cellW = Math.min(9, Math.max(5.5, boxW / 60));
+      const cellW = Math.min(6, Math.max(3.8, boxW / 90));
       const cellH = cellW / CELL_ASPECT;
       const cols = Math.max(1, Math.round(boxW / cellW));
       const rows = Math.max(1, Math.round(boxH / cellH));
@@ -71,7 +71,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
         const key = `${ch}${sizeStep}${warmStep}`;
         let img = sprites.get(key);
         if (!img) {
-          const size = cellW * 1.45 * (0.55 + (sizeStep / 5) * 0.75);
+          const size = cellW * 1.3 * (0.6 + (sizeStep / 5) * 0.6);
           const box = Math.ceil(size * 1.5 * ratio);
           img = document.createElement("canvas");
           img.width = img.height = box;
@@ -92,7 +92,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
       // Each letter starts somewhere random, in or outside the screen, and floats to its place.
       const rand = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
       const cells = raw.map((c, i) => ({
-        img: sprite(c.ch, Math.round(((c.size - 0.55) / 0.75) * 5), Math.round(c.warm * 7)),
+        img: sprite(c.ch, Math.round(((c.size - 0.6) / 0.6) * 5), Math.round(c.warm * 7)),
         alpha: c.alpha,
         tx: left + (c.x + 0.5) * (boxW / cols),
         ty: top + (c.y + 0.5) * (boxH / rows),

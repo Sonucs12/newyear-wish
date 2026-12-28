@@ -9,7 +9,7 @@ import { wish } from "@/content/wish";
 export function Hero({ started }: { started: boolean }) {
   const [photo, setPhoto] = useState(true);
   return (
-    <header className="relative h-svh min-h-[54rem] w-full overflow-hidden">
+    <header className="relative h-svh min-h-[54rem] lg:min-h-[64rem] w-full overflow-hidden">
       {/* The portrait starts drawing only after the gate opens, so she sees it appear. */}
       {started && (
         <CharPortrait
