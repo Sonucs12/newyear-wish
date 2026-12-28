@@ -18,13 +18,16 @@ export function FriendshipPath({ milestones }: { milestones: Memory[] }) {
   const height = milestones.length * ROW;
 
   const points = milestones.map((_, i) => ({ x: i % 2 === 0 ? 96 : WIDTH - 96, y: ROW * i + 70 }));
+  // Each leg bends by half of its own length, so a short first leg does not swing wide through the text.
   let d = `M ${WIDTH / 2} 0`;
   let from = { x: WIDTH / 2, y: 0 };
   for (const p of points) {
-    d += ` C ${from.x} ${from.y + ROW / 2.2}, ${p.x} ${p.y - ROW / 2.2}, ${p.x} ${p.y}`;
+    const k = (p.y - from.y) / 2;
+    d += ` C ${from.x} ${from.y + k}, ${p.x} ${p.y - k}, ${p.x} ${p.y}`;
     from = p;
   }
-  d += ` C ${from.x} ${from.y + ROW / 3}, ${WIDTH / 2} ${height - ROW / 3}, ${WIDTH / 2} ${height}`;
+  const tail = (height - from.y) / 2;
+  d += ` C ${from.x} ${from.y + tail}, ${WIDTH / 2} ${height - tail}, ${WIDTH / 2} ${height}`;
 
   const draw = useCallback((value: number) => {
     for (const path of [road.current, glow.current]) {
@@ -38,7 +41,7 @@ export function FriendshipPath({ milestones }: { milestones: Memory[] }) {
 
   return (
     <div ref={box} className="relative mx-auto w-full max-w-md" style={{ height }}>
-      <svg viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+      <svg viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         <path d={d} fill="none" stroke="rgba(255,244,224,0.12)" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
         <path ref={glow} d={d} fill="none" stroke="var(--rose)" strokeWidth="9" strokeLinecap="round" opacity="0.22" style={{ filter: "blur(6px)" }} />
         <path ref={road} d={d} fill="none" stroke="url(#road)" strokeWidth="3.5" strokeLinecap="round" />

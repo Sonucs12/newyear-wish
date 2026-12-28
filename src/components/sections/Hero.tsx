@@ -5,7 +5,7 @@ import { CharPortrait } from "@/components/graphics/CharPortrait";
 import { Sparkle } from "@/components/graphics/Sparkle";
 import { wish } from "@/content/wish";
 
-/** A full-screen picture of her, drawn from the letters of her name. */
+/** Her whole picture, drawn from the letters of her name flying in from all over the screen. */
 export function Hero({ started }: { started: boolean }) {
   const [photo, setPhoto] = useState(true);
   return (
@@ -16,11 +16,11 @@ export function Hero({ started }: { started: boolean }) {
           src={wish.friend.photo}
           text={wish.friend.name}
           onKind={setPhoto}
+          padTop={96}
+          padBottom={240}
           label={`${wish.friend.name}, drawn from the letters of her name`}
         />
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-night-1/90 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-night-1 via-night-1/80 to-transparent" />
       <Sparkle size={22} className="twinkle absolute left-[10%] top-24" />
       <Sparkle size={14} className="twinkle absolute right-[12%] top-40" color="var(--rose)" />
       <div className="absolute inset-x-0 top-0 px-5 pt-12 text-center">

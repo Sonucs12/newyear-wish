@@ -1,23 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gridToCells, nameGrid, sampleImage, type LumaGrid } from "@/lib/charPortrait";
+import { gridToCells, nameGrid, sampleImage } from "@/lib/charPortrait";
 
 const CELL_ASPECT = 0.55;
 
-type Loaded = { grid: LumaGrid; photo: boolean };
-
-function load(src: string | undefined, name: string, cols: number, rows: number): Promise<Loaded> {
-  const fallback = (): Loaded => ({ grid: nameGrid(name, cols, rows), photo: false });
-  if (!src) return Promise.resolve(fallback());
+function loadImage(src: string | undefined): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
     const image = new Image();
-    image.onload = () => {
-      try {
-        resolve(image.naturalWidth ? { grid: sampleImage(image, cols, rows), photo: true } : fallback());
-      } catch { resolve(fallback()); }
-    };
-    image.onerror = () => resolve(fallback());
+    image.onload = () => resolve(image.naturalWidth ? image : null);
+    image.onerror = () => resolve(null);
     image.src = src;
   });
 }
@@ -26,6 +19,9 @@ type Props = {
   src?: string;
   text: string;
   duration?: number;
+  /** Space kept free above and below the picture, in px, for the title and the caption. */
+  padTop?: number;
+  padBottom?: number;
   className?: string;
   label: string;
   /** Called once it is known whether her photo or the name fallback is shown. */
@@ -33,7 +29,7 @@ type Props = {
 };
 
 /** Draws a picture out of the letters of [text], filling the whole box it is placed in. */
-export function CharPortrait({ src, text, duration = 4600, className = "", label, onKind }: Props) {
+export function CharPortrait({ src, text, duration = 4600, className = "", label, onKind, padTop = 0, padBottom = 0 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -46,13 +42,22 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       if (!width || !height) return;
-      const cellW = Math.min(11, Math.max(6, width / 52));
-      const cellH = cellW / CELL_ASPECT;
-      const cols = Math.ceil(width / cellW);
-      const rows = Math.ceil(height / cellH);
-      const { grid, photo } = await load(src, text, cols, rows);
+      const image = await loadImage(src);
       if (cancelled) return;
-      onKind?.(photo);
+      onKind?.(Boolean(image));
+      // The whole picture is shown (never cropped), centred in the free space. Letters fly in from the whole screen.
+      const aspect = image ? image.naturalWidth / image.naturalHeight : 0.75;
+      const availW = width - 32;
+      const availH = Math.max(120, height - padTop - padBottom);
+      const boxW = Math.min(availW, availH * aspect);
+      const boxH = boxW / aspect;
+      const left = (width - boxW) / 2;
+      const top = padTop + (availH - boxH) / 2;
+      const cellW = Math.min(9, Math.max(5.5, boxW / 60));
+      const cellH = cellW / CELL_ASPECT;
+      const cols = Math.max(1, Math.round(boxW / cellW));
+      const rows = Math.max(1, Math.round(boxH / cellH));
+      const grid = image ? sampleImage(image, cols, rows) : nameGrid(text, cols, rows);
       const raw = gridToCells(grid, text);
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = width * ratio;
@@ -89,8 +94,8 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
       const cells = raw.map((c, i) => ({
         img: sprite(c.ch, Math.round(((c.size - 0.55) / 0.75) * 5), Math.round(c.warm * 7)),
         alpha: c.alpha,
-        tx: (c.x + 0.5) * cellW,
-        ty: (c.y + 0.5) * cellH,
+        tx: left + (c.x + 0.5) * (boxW / cols),
+        ty: top + (c.y + 0.5) * (boxH / rows),
         sx: (rand(i + 1) * 1.6 - 0.3) * width,
         sy: (rand(i + 2) * 1.6 - 0.3) * height,
         spin: (rand(i + 3) - 0.5) * 9,
@@ -133,7 +138,7 @@ export function CharPortrait({ src, text, duration = 4600, className = "", label
     return () => { cancelled = true; cancelAnimationFrame(frame); };
     // onKind is intentionally not a dependency: the drawing must run once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, text, duration]);
+  }, [src, text, duration, padTop, padBottom]);
 
   return <canvas ref={ref} role="img" aria-label={label} className={`absolute inset-0 h-full w-full ${className}`} />;
 }
