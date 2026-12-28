@@ -9,15 +9,15 @@ import { wish } from "@/content/wish";
 export function Hero({ started }: { started: boolean }) {
   const [photo, setPhoto] = useState(true);
   return (
-    <header className="relative h-svh min-h-[34rem] w-full overflow-hidden">
+    <header className="relative h-svh min-h-[54rem] w-full overflow-hidden">
       {/* The portrait starts drawing only after the gate opens, so she sees it appear. */}
       {started && (
         <CharPortrait
           src={wish.friend.photo}
           text={wish.friend.name}
           onKind={setPhoto}
-          padTop={96}
-          padBottom={240}
+          padTop={104}
+          padBottom={210}
           label={`${wish.friend.name}, drawn from the letters of her name`}
         />
       )}

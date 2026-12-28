@@ -28,18 +28,6 @@ export function sampleImage(image: HTMLImageElement, cols: number, rows: number)
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
     luma[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   }
-  // A light background would get the brightest letters and her face the dimmest. When the edges are
-  // clearly lighter than the middle, flip the picture so she is the bright part.
-  let edge = 0, edgeN = 0, mid = 0, midN = 0;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const v = luma[r * cols + c];
-      const onEdge = r < rows * 0.12 || c < cols * 0.12 || c >= cols * 0.88;
-      const inMid = r > rows * 0.2 && r < rows * 0.7 && c > cols * 0.3 && c < cols * 0.7;
-      if (onEdge) { edge += v; edgeN++; } else if (inMid) { mid += v; midN++; }
-    }
-  }
-  if (edgeN && midN && edge / edgeN > mid / midN + 0.08) for (let i = 0; i < luma.length; i++) luma[i] = 1 - luma[i];
   return { cols, rows, luma: stretchContrast(luma) };
 }
 
